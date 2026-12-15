@@ -1,0 +1,27 @@
+# Secrets and local settings: never commit
+.env
+*.key
+secrets/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# AI models and big files (too large for git, downloaded separately)
+models/
+*.gguf
+*.onnx
+*.bin
+*.safetensors
+
+# Recordings and logs
+recordings/
+*.wav
+logs/
+
+# Windows / editors
+Thumbs.db
+desktop.ini
+.vscode/
