@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Jarvis</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <aside id="sidebar">
+    <button id="new-chat">+ New chat</button>
+    <div class="side-label">Past chats</div>
+    <ul id="chat-list"></ul>
+  </aside>
+
+  <main>
+    <section id="sphere-wrap">
+      <canvas id="sphere"></canvas>
+      <div id="status">offline · private</div>
+    </section>
+
+    <section id="messages" aria-live="polite"></section>
+
+    <form id="composer">
+      <textarea id="input" rows="1" placeholder="Talk to Jarvis…" dir="auto" autofocus></textarea>
+      <button id="send" type="submit" title="Send (Enter)">➤</button>
+    </form>
+  </main>
+
+  <script type="module" src="sphere.js"></script>
+  <script type="module" src="chat.js"></script>
+</body>
+</html>

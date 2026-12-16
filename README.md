@@ -35,9 +35,17 @@ The laptop (HP Victus 15, RTX 3050 4 GB, 16 GB RAM) is the private server. The R
 jarvis project/
 ├── README.md          this file
 ├── PROGRESS_LOG.md    what was done, step by step
-├── docs/              plans and notes (the build plan PDF lives here)
-└── (code folders come later, once each step is approved)
+├── config.toml        settings (which model, server port) - change these, not the code
+├── run_jarvis.bat     double-click to start Jarvis
+├── jarvis/            Python brain + server
+├── web/               the window: chat + sphere
+├── data/              saved chats (private, not uploaded)
+└── docs/              plans and notes (the build plan PDF lives here)
 ```
+
+## How to start Jarvis
+
+Double-click `run_jarvis.bat`, or open **Jarvis** from the Start menu.
 
 ## Rules for this project
 

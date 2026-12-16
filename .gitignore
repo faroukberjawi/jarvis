@@ -25,3 +25,6 @@ logs/
 Thumbs.db
 desktop.ini
 .vscode/
+
+# Saved chats (private)
+data/

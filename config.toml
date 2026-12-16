@@ -1,0 +1,11 @@
+# Jarvis settings. Change these instead of the code.
+
+[brain]
+model = "qwen3:4b-instruct"             # the Ollama model Jarvis uses
+think = false                           # false = answer right away, no "thinking out loud"
+ollama_url = "http://127.0.0.1:11434"   # where Ollama runs (your laptop)
+keep_last = 20                          # how many past messages to send with each question
+
+[server]
+host = "127.0.0.1"   # only this laptop can reach Jarvis
+port = 8765
