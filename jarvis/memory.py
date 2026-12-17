@@ -103,7 +103,8 @@ def prompt_block(recent: str | None = None, arabizi: bool | None = None) -> str:
     facts = [i["text"] for k, i in items if k == "about_me"]
     out = ""
     if facts:
-        out += "\n\nWhat you know about your owner:\n" + "\n".join(f"- {f}" for f in facts)
+        out += ("\n\nWhat you know about your owner (only if he asks how you know one of THESE facts, say: "
+                "\"from my notebook, you told me that\"):\n") + "\n".join(f"- {f}" for f in facts)
     if lessons:
         out += ("\n\nLessons your owner taught you. Use one only when the situation matches it exactly"
                 " (never start or end replies with these phrases just because they are here):\n") + "\n".join(f"- {l}" for l in lessons)

@@ -1,7 +1,7 @@
 # Jarvis settings. Change these instead of the code.
 
 [brain]
-model = "qwen3:4b-instruct"             # the Ollama model Jarvis uses
+model = "huihui_ai/qwen3-abliterated:4b-instruct-2507-q4_K_M"   # the Ollama model Jarvis uses (old brain: "qwen3:4b-instruct")
 think = false                           # false = answer right away, no "thinking out loud"
 ollama_url = "http://127.0.0.1:11434"   # where Ollama runs (your laptop)
 keep_last = 20                          # how many past messages to send with each question

@@ -15,6 +15,11 @@ from .tools import LABELS, SCHEMAS, run_tool
 EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿️‍]+")
 # Saved replies start with a "[used: calculator]" note; the brain must not see (and copy) it.
 USED_NOTE = re.compile(r"^\[used: [^\]\n]*\]\n?")
+# Swearing is off by default. When the owner asks for it (or swears at Jarvis), a small brain
+# tends to talk ABOUT swearing instead of doing it, so we tell it plainly at the end.
+SWEAR_ASK = re.compile(r"\b(swear|curse|cuss|insult me|roast me|talk dirty|use bad words|bad words)\b", re.IGNORECASE)
+SWEAR_HINT = (" The owner asked you to swear: do it right now, using real swear words (fuck, shit, damn, bastard, asshole)"
+              " in your reply, in a friendly joking way. Do not talk about swearing and do not refuse.")
 MAX_TOOL_ROUNDS = 3
 REPLY_ROOM = 1500   # tokens kept free for his answer
 # Normal chats use the small memory, which fits fully on the 4 GB graphics card (fast).
@@ -141,8 +146,10 @@ async def stream_reply(history: list[dict]) -> AsyncIterator[str | dict]:
             m = {**m, "content": USED_NOTE.sub("", m["content"])}
         messages.append(m)
     # Said again right at the end, where a small brain pays the most attention.
+    latest = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
+    hint = SWEAR_HINT if SWEAR_ASK.search(latest) else ""
     messages.append({"role": "system", "content": language.instruction(lang)
-                     + " Answer the latest message above."})
+                     + " Answer the latest message above." + hint})
 
     timeout = httpx.Timeout(10.0, read=300.0)  # the first word can take a while if the model is loading
     async with httpx.AsyncClient(timeout=timeout) as client:
