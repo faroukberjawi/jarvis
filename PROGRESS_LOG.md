@@ -148,3 +148,13 @@ Newest entries at the top. One entry per step: what was done, and what comes nex
 - pronunciations.json: how the voice says words (fruk -> frook, router -> rowter, networking terms). Confirmed by fruk: sounds right.
 - Server sends no-cache for window files.
 
+
+## 2026-12-17: Copy button, file search, pronunciation teaching, new brain
+- Copy button on every message (shows on hover).
+- New tool find_files: searches file names and text inside files in the folders in config.toml [search]. Read-only.
+- New tool teach_pronunciation: 'say X like Y' is saved in pronunciations.json and applies at once.
+- X button closes Jarvis fully (confirmed).
+- Brain switched to huihui_ai/qwen3-abliterated:4b-instruct-2507-q4_K_M (old brain qwen3:4b-instruct still installed; change 'model' in config.toml to switch back). Cleaner on networking questions (subnets), speaks Arabic fine.
+- Swearing is off by default; when fruk asks for it, brain.py adds a push so he really does it (both brains).
+- Notebook source line only for owner facts; general questions answered without 'no real-time data'.
+- Still imperfect: odd 'coming soon' wording on future-fact questions; long answers take 5-25 s.
