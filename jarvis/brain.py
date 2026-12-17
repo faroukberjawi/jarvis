@@ -83,10 +83,11 @@ def _fit_history(history: list[dict], room: int) -> list[dict]:
 
 # A small brain sometimes WRITES a tool call as text, like: calculate("(72 - 32) * 5/9")
 # instead of really calling it. We catch that at the start of a reply and run the tool for real.
-TEXT_CALL = re.compile(r"^\s*`*\s*(get_time|calculate|convert_units|save_file)\s*\(([^\n]*)\)\s*`*(?:\n|$)")
+TEXT_CALL = re.compile(r"^\s*`*\s*(get_time|calculate|convert_units|save_file|find_files|teach_pronunciation)\s*\(([^\n]*)\)\s*`*(?:\n|$)")
 _ARG = re.compile(r"""\s*(?:(\w+)\s*[=:]\s*)?("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^,]+)\s*(?:,|$)""")
 _ARG_NAMES = {"calculate": ["expression"], "convert_units": ["value", "from_unit", "to_unit"],
-              "save_file": ["filename", "content"], "get_time": []}
+              "save_file": ["filename", "content"], "get_time": [], "find_files": ["query"],
+              "teach_pronunciation": ["word", "spelled"]}
 
 
 def _maybe_text_call(text: str) -> bool:

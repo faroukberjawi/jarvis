@@ -17,12 +17,34 @@ async function api(path, opts = {}) {
   return r;
 }
 
+// A small "Copy" button in the corner of a message (shows when you hover over it).
+function addCopyButton(bubble) {
+  if (bubble.querySelector(".copy")) return;
+  const btn = document.createElement("button");
+  btn.className = "copy";
+  btn.type = "button";
+  btn.textContent = "Copy";
+  btn.title = "Copy this message";
+  btn.onclick = async () => {
+    // only the message's own words (not the buttons)
+    const text = [...bubble.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join("").trim();
+    try { await navigator.clipboard.writeText(text); } catch {
+      const t = document.createElement("textarea");   // fallback if the clipboard is blocked
+      t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+    }
+    btn.textContent = "Copied";
+    setTimeout(() => (btn.textContent = "Copy"), 1200);
+  };
+  bubble.appendChild(btn);
+}
+
 function addBubble(role, text) {
   messages.querySelector(".empty-hint")?.remove();
   const div = document.createElement("div");
   div.className = `msg ${role}`;
   div.dir = "auto";              // Arabic text flows right-to-left automatically
   div.textContent = text;
+  if (role === "user" || text) addCopyButton(div);   // a reply still being written gets its button when done
   messages.appendChild(div);
   messages.scrollTop = messages.scrollHeight;
   return div;
@@ -30,7 +52,7 @@ function addBubble(role, text) {
 
 // --- Tool use: the server sends "\x1e{json}\x1f" inside the reply; we show a chip instead ---
 const TOOL_START = "\x1e", TOOL_END = "\x1f";
-const ICONS = { calculator: "🛠", clock: "🕒", units: "📏", "saved file": "💾" };
+const ICONS = { calculator: "🛠", clock: "🕒", units: "📏", "saved file": "💾", "file search": "🔎", pronunciation: "🗣" };
 
 function chipRow(bubble) {   // the row of chips just above a reply
   let row = bubble.previousElementSibling;
@@ -262,6 +284,7 @@ async function sendMessage(text) {
     const talking = voice.isOn() ? speakAbout(currentId) : null;
     await typer.end();
     bubble.classList.remove("pending");
+    addCopyButton(bubble);
     memory.addTeachButton(bubble, text);   // "Teach" under the reply
     memory.afterReply(text, before);       // learns in the background if you corrected him
     await talking;

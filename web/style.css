@@ -129,6 +129,11 @@ kbd { color: var(--muted); font: 12px "Segoe UI", sans-serif; }
   font-size: 12px; cursor: pointer; visibility: hidden; }
 .msg.assistant:hover .teach { visibility: visible; }
 .teach:hover { color: var(--pink); }
+.msg { position: relative; }
+.copy { position: absolute; top: 6px; right: 8px; background: #0b0b14cc; border: 1px solid #2a2a48; border-radius: 8px;
+  padding: 2px 8px; color: var(--muted); font-size: 11px; cursor: pointer; visibility: hidden; }
+.msg:hover .copy { visibility: visible; }
+.copy:hover { color: var(--pink); }
 .teach-form { display: flex; gap: 6px; max-width: 85%; margin: -4px 0 10px; }
 
 /* Small message that pops up for a few seconds */

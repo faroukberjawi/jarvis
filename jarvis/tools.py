@@ -6,11 +6,12 @@ run_tool(name, args) runs one and never crashes: problems come back as an "Error
 import ast
 import math
 import operator
+import os
 import re
 from datetime import datetime
 from pathlib import Path
 
-from .config import ROOT
+from .config import ROOT, SEARCH
 
 OUTPUTS_DIR = ROOT / "outputs"   # the only folder save_file may write to
 
@@ -235,6 +236,71 @@ def save_file(filename: str, content: str) -> str:
     return f"Saved {len(data):,} bytes to {path}"
 
 
+# ---------- 5. Find files on this laptop (read-only, only in the folders from config.toml) ----------
+
+SEARCH_TEXT = {".txt", ".md", ".py", ".js", ".html", ".json", ".csv", ".cfg", ".conf", ".ini", ".yaml", ".yml",
+               ".xml", ".sql", ".log", ".toml", ".bat", ".ps1", ".c", ".cpp", ".java"}
+SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", "models", "site-packages", "AppData", "$RECYCLE.BIN"}
+MAX_VISIT, MAX_SEARCH_BYTES, MAX_SHOWN = 20000, 500_000, 8
+
+
+def _search_roots() -> list[Path]:
+    roots = []
+    for f in SEARCH.get("folders", []):
+        p = Path(str(f)).expanduser()
+        if p.is_dir():
+            roots.append(p)
+    return roots
+
+
+def find_files(query: str) -> str:
+    words = [w for w in re.findall(r"\w+", str(query).lower()) if len(w) > 1][:6]
+    if not words:
+        return "Error: say what to look for, like 'subnetting notes'"
+    roots = _search_roots()
+    if not roots:
+        return "Error: no search folders are set in config.toml"
+    hits, visited = [], 0
+    for root in roots:
+        for dirpath, dirs, files in os.walk(root):
+            dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not d.startswith(".")]
+            for name in files:
+                visited += 1
+                if visited > MAX_VISIT:
+                    break
+                path = Path(dirpath) / name
+                low = str(path.relative_to(root)).lower()
+                name_hits = sum(w in low for w in words)
+                snippet, content_hits = "", 0
+                if path.suffix.lower() in SEARCH_TEXT:
+                    try:
+                        if path.stat().st_size <= MAX_SEARCH_BYTES:
+                            text = path.read_text(encoding="utf-8", errors="ignore")
+                            tl = text.lower()
+                            content_hits = sum(w in tl for w in words)
+                            if content_hits:
+                                i = tl.find(next(w for w in words if w in tl))
+                                snippet = " ".join(text[max(0, i - 50):i + 110].split())
+                    except OSError:
+                        pass
+                score = name_hits * 2 + content_hits
+                if score and (name_hits + content_hits >= max(1, len(words) // 2)):
+                    hits.append((score, path, snippet))
+            if visited > MAX_VISIT:
+                break
+    if not hits:
+        return f"No files found for '{query}' (looked in {', '.join(r.name for r in roots)})."
+    hits.sort(key=lambda h: -h[0])
+    lines = [f"- {p}" + (f'  ...{s}...' if s else "") for _, p, s in hits[:MAX_SHOWN]]
+    more = f"\n({len(hits) - MAX_SHOWN} more not shown)" if len(hits) > MAX_SHOWN else ""
+    return f"Found {len(hits)} file(s) for '{query}':\n" + "\n".join(lines) + more
+
+
+def _teach_pronunciation(word: str, spelled: str) -> str:
+    from . import voice   # imported here so the tools stay light to load
+    return voice.add_pronunciation(word, spelled)
+
+
 # ---------- What the brain sees ----------
 
 def _schema(name, description, props=None, required=None):
@@ -258,12 +324,22 @@ SCHEMAS = [
             {"filename": {"type": "string", "description": "short name with extension, e.g. router-config.txt"},
              "content": {"type": "string", "description": "the full text of the file"}},
             ["filename", "content"]),
+    _schema("find_files", "Search the owner's own files on this laptop (Documents, Desktop, Downloads) by file name "
+            "and by the text inside them. Use when asked to find, locate or look for a file or notes.",
+            {"query": {"type": "string", "description": "a few keywords, e.g. subnetting notes"}}, ["query"]),
+    _schema("teach_pronunciation", "Fix how his voice says one word. Use when the owner says you pronounce a word wrong "
+            "or says 'say X like Y'. spelled = the word respelled so it sounds right, e.g. word router, spelled rowter.",
+            {"word": {"type": "string", "description": "the word as written, e.g. router"},
+             "spelled": {"type": "string", "description": "how to spell it so it sounds right, e.g. rowter"}},
+            ["word", "spelled"]),
 ]
 
-_FUNCTIONS = {"get_time": get_time, "calculate": calculate, "convert_units": convert_units, "save_file": save_file}
+_FUNCTIONS = {"get_time": get_time, "calculate": calculate, "convert_units": convert_units, "save_file": save_file,
+              "find_files": find_files, "teach_pronunciation": _teach_pronunciation}
 
 # Shown in the window above the reply (and saved in the chat as "[used: ...]").
-LABELS = {"get_time": "clock", "calculate": "calculator", "convert_units": "units", "save_file": "saved file"}
+LABELS = {"get_time": "clock", "calculate": "calculator", "convert_units": "units", "save_file": "saved file",
+          "find_files": "file search", "teach_pronunciation": "pronunciation"}
 
 
 def run_tool(name: str, args) -> str:

@@ -92,13 +92,47 @@ def _load_pronunciations() -> dict:
     return {k.lower(): v for k, v in data.items() if not k.startswith("_") and isinstance(v, str)}
 
 
-PRONUNCIATIONS = _load_pronunciations()
-_PRON = (re.compile(r"(?<![A-Za-z0-9'])(" + "|".join(re.escape(w) for w in sorted(PRONUNCIATIONS, key=len, reverse=True))
-                    + r")(?![A-Za-z0-9'])", re.IGNORECASE) if PRONUNCIATIONS else None)
+PRON_FILE = ROOT / "pronunciations.json"
+PRONUNCIATIONS: dict = {}
+_PRON = None
+_pron_mtime = None
+
+
+def _reload_pronunciations() -> None:
+    """(Re)read pronunciations.json, but only when the file changed (so edits and new lessons apply at once)."""
+    global PRONUNCIATIONS, _PRON, _pron_mtime
+    try:
+        mtime = PRON_FILE.stat().st_mtime
+    except OSError:
+        mtime = None
+    if mtime == _pron_mtime and _PRON is not None:
+        return
+    _pron_mtime = mtime
+    PRONUNCIATIONS = _load_pronunciations()
+    _PRON = (re.compile(r"(?<![A-Za-z0-9'])(" + "|".join(re.escape(w) for w in sorted(PRONUNCIATIONS, key=len, reverse=True))
+                        + r")(?![A-Za-z0-9'])", re.IGNORECASE) if PRONUNCIATIONS else False)
 
 
 def fix_pronunciation(text: str) -> str:
+    _reload_pronunciations()
     return _PRON.sub(lambda m: PRONUNCIATIONS[m.group(1).lower()], text) if _PRON else text
+
+
+def add_pronunciation(word: str, spelled: str) -> str:
+    """Teach the voice: say `word` like `spelled` (e.g. router -> rowter). Saved in pronunciations.json."""
+    word, spelled = " ".join(str(word).lower().split()), " ".join(str(spelled).lower().split())
+    if not re.fullmatch(r"[a-z0-9'’-]{1,30}", word):
+        return "Error: give one word to fix (letters and numbers only)"
+    if not re.fullmatch(r"[a-z' -]{1,40}", spelled):
+        return "Error: write how it sounds using plain letters, like 'rowter'"
+    try:
+        data = json.loads(PRON_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        data = {}
+    data[word] = spelled
+    PRON_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    _reload_pronunciations()
+    return f"Saved: I will say '{word}' like '{spelled}' from now on."
 
 
 def say_nicely(text: str) -> str:

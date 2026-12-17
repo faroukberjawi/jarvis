@@ -18,6 +18,10 @@ lang = "en-gb"                              # British pronunciation
 speed = 0.92                                # 1.0 = normal, lower = calmer
 echo = 0.15                                 # the "AI" echo effect: 0 = none, 0.3 = strong
 
+[search]
+# Folders Jarvis may search when you ask "find my notes about ...". He only READS them, never changes anything.
+folders = ["~/Documents", "~/Desktop", "~/Downloads"]
+
 [server]
 host = "127.0.0.1"   # only this laptop can reach Jarvis
 port = 8765
