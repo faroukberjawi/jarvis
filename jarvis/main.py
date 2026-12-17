@@ -3,6 +3,7 @@
 Run with:  run_jarvis.bat   (or  .venv\\Scripts\\python -m jarvis.main)
 Server only (no window, for testing):  .venv\\Scripts\\python -m jarvis.main --server
 """
+import os
 import sys
 import threading
 import time
@@ -44,7 +45,8 @@ def main():
         sys.exit("Jarvis server did not start. Is port 8765 already in use?")
     webview.create_window("Jarvis", URL, width=1100, height=780, min_size=(720, 520),
                           background_color="#000000")
-    webview.start(icon=str(ROOT / "jarvis.ico"))   # returns when the window is closed; the server stops with it
+    webview.start(icon=str(ROOT / "jarvis.ico"))   # returns when the window is closed
+    os._exit(0)   # close everything (server, voice, brain loader) so no Jarvis keeps running in the background
 
 
 if __name__ == "__main__":

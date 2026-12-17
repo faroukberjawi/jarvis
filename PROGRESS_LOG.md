@@ -1,4 +1,4 @@
-# Progress log
+﻿# Progress log
 
 Newest entries at the top. One entry per step: what was done, and what comes next.
 
@@ -135,3 +135,16 @@ Newest entries at the top. One entry per step: what was done, and what comes nex
 - Nothing installed yet. No app code yet.
 
 **Next:** Phase 1 setup. Install the basic tools (Python, Ollama) after OK, then the first offline typed chat with the sphere.
+
+## 2026-12-17: Small offline fixes (no downloads)
+- persona.py: says 'from my notebook' when asked how he knows a fact; better answers for 'talk Arabizi better' and 'generate an image' (image prompt + SVG offer).
+- memory.py: duplicate check now also catches lessons with single quotes.
+- data/memory.json: 3 duplicate/junk lessons removed (backup: data/memory.backup-2026-12-17.json). The two test facts were kept until fruk decides.
+- test_fixes.py all good; live check of the 3 new answers looked right.
+
+## 2026-12-17: Stop button, copy text, pronunciations
+- Stop button (send arrow becomes a square; Esc too) stops writing and voice. Confirmed working by fruk.
+- Text can be selected and copied (typing effect no longer rewrites the message). Confirmed working.
+- pronunciations.json: how the voice says words (fruk -> frook, router -> rowter, networking terms). Confirmed by fruk: sounds right.
+- Server sends no-cache for window files.
+

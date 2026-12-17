@@ -142,7 +142,7 @@ async function openChat(id) {
 // (an explanation for math, a summary for long answers, short replies as they are).
 async function speakAbout(chatId) {
   try {
-    const r = await api(`/api/chats/${chatId}/spoken`, { method: "POST" });
+    const r = await api(`/api/chats/${chatId}/spoken`, { method: "POST", signal: controller?.signal });
     const reader = r.body.getReader();
     const decoder = new TextDecoder();
     while (true) {
@@ -157,6 +157,9 @@ async function speakAbout(chatId) {
 // If a long reply is far ahead, it types faster so it never lags more than a few seconds.
 const TYPE_SPEED = 30;   // letters per second
 function makeTyper(bubble) {
+  // One text node that only grows, so selecting and copying words works even while he types.
+  const node = document.createTextNode("");
+  bubble.appendChild(node);
   let target = "", shown = 0, done = false, last = performance.now(), finish;
   const finished = new Promise((r) => (finish = r));
   function tick(now) {
@@ -165,7 +168,7 @@ function makeTyper(bubble) {
     const n = Math.floor(((now - last) / 1000) * rate);
     if (n > 0) {
       shown = Math.min(target.length, shown + n);
-      bubble.textContent = target.slice(0, shown);
+      node.data = target.slice(0, shown);
       messages.scrollTop = messages.scrollHeight;
       last = now;
     } else if (behind === 0) {
@@ -178,12 +181,58 @@ function makeTyper(bubble) {
   return {
     add(piece) { target += piece; },
     end() { done = true; return finished; },
+    stop() { target = target.slice(0, shown); done = true; finish(); },   // keep only what is on screen
   };
 }
 
+// --- Stop button: the send arrow turns into a square while Jarvis is writing or talking ---
+let controller = null, typer = null, stopped = false, bubble0 = null;
+
+function showStop(on) {
+  send.classList.toggle("stop", on);
+  send.title = on ? "Stop (Esc)" : "Send (Enter)";
+  send.innerHTML = on
+    ? '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" fill="none"/></svg>';
+}
+
+function setBusy(on) {
+  busy = on;
+  showStop(on || voice.isSpeaking());
+  if (!on) watchVoice();
+}
+
+// After the writing is done he may still be talking: the stop square stays until he is quiet.
+let watching = false;
+function watchVoice() {
+  if (watching || busy) return;
+  watching = true;
+  const timer = setInterval(() => {
+    if (busy || !voice.isSpeaking()) {
+      clearInterval(timer);
+      watching = false;
+      if (!busy) showStop(false);
+    }
+  }, 200);
+}
+
+function stopEverything() {
+  if (!busy && !voice.isSpeaking()) return;
+  stopped = true;
+  controller?.abort();   // stops the writing (and the spoken-summary request)
+  typer?.stop();         // the typing stops where it is
+  voice.stop();          // the voice stops at once
+  if (!busy) showStop(false);
+}
+send.addEventListener("click", (e) => {
+  if (busy || voice.isSpeaking()) { e.preventDefault(); stopEverything(); }
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") stopEverything(); });
+
 async function sendMessage(text) {
-  busy = true;
-  send.disabled = true;
+  setBusy(true);
+  stopped = false;
+  controller = new AbortController();
   voice.begin();   // stops any speech still playing; gets ready to speak the new reply
   const attachments = takeFiles();   // files added with "+", sent along with this message
   const before = [...messages.querySelectorAll(".msg.assistant")].pop()?.firstChild?.textContent || "";
@@ -192,15 +241,16 @@ async function sendMessage(text) {
     const names = attachments.map((a) => a.name).join(", ");
     addBubble("user", text + (names ? `${text ? "\n" : ""}[attached: ${names}]` : ""));
     const bubble = addBubble("assistant", "");
+    bubble0 = bubble;
     bubble.classList.add("pending");
     setMood("thinking");
 
     const r = await api(`/api/chats/${currentId}/message`, {
-      method: "POST", body: JSON.stringify({ text, attachments }),
+      method: "POST", body: JSON.stringify({ text, attachments }), signal: controller.signal,
     });
     const reader = r.body.getReader();
     const decoder = new TextDecoder();
-    const typer = makeTyper(bubble);
+    typer = makeTyper(bubble);
     const split = makeSplitter((ev) => addChip(bubble, ev));   // tool chips never reach the voice
     while (true) {
       const { value, done } = await reader.read();
@@ -216,12 +266,17 @@ async function sendMessage(text) {
     memory.afterReply(text, before);       // learns in the background if you corrected him
     await talking;
   } catch (e) {
-    addBubble("assistant", `[Jarvis problem: ${e.message}]`);
+    if (stopped) {
+      typer?.stop();
+      bubble0?.classList.remove("pending");
+    } else {
+      addBubble("assistant", `[Jarvis problem: ${e.message}]`);
+    }
   } finally {
-    voice.finish();                          // speak whatever is left of the reply
+    if (!stopped) voice.finish();            // speak whatever is left of the reply
     if (!voice.isSpeaking()) setMood("idle"); // if he is still talking, voice.js sets idle later
-    busy = false;
-    send.disabled = false;
+    typer = null;
+    setBusy(false);
     refreshList();
     input.focus();
   }

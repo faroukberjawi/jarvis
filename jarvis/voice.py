@@ -4,6 +4,7 @@ The model files live in models/ (see config.toml [voice]). They are loaded once,
 the first time Jarvis speaks, so starting Jarvis stays fast.
 """
 import io
+import json
 import re
 import threading
 import wave
@@ -82,8 +83,27 @@ def _arabizi_sounds(text: str) -> str:
     return NUMBER_WORD.sub(sound, text)
 
 
+def _load_pronunciations() -> dict:
+    """pronunciations.json: how to SPELL a word so the voice says it right (router -> rowter)."""
+    try:
+        data = json.loads((ROOT / "pronunciations.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return {k.lower(): v for k, v in data.items() if not k.startswith("_") and isinstance(v, str)}
+
+
+PRONUNCIATIONS = _load_pronunciations()
+_PRON = (re.compile(r"(?<![A-Za-z0-9'])(" + "|".join(re.escape(w) for w in sorted(PRONUNCIATIONS, key=len, reverse=True))
+                    + r")(?![A-Za-z0-9'])", re.IGNORECASE) if PRONUNCIATIONS else None)
+
+
+def fix_pronunciation(text: str) -> str:
+    return _PRON.sub(lambda m: PRONUNCIATIONS[m.group(1).lower()], text) if _PRON else text
+
+
 def say_nicely(text: str) -> str:
     """Make text sound like a person said it: full month and day names, simple times, words for symbols."""
+    text = fix_pronunciation(text)
     text = TIME_ZONE.sub("", text)
     text = _arabizi_sounds(text)
     text = MONTH_NEAR_NUMBER.sub(lambda m: MONTHS[(m.group(1) or m.group(2) or m.group(3)).lower()], text)

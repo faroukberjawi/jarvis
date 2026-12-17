@@ -1,4 +1,4 @@
-# HANDOFF: read this first
+﻿# HANDOFF: read this first
 Updated 2026-12-17. (The older handoff with a full code copy is in git commit 06dbaca.)
 
 ## 0. What to do in your very first reply
@@ -13,14 +13,14 @@ English, Arabic and Lebanese Arabizi, short casual messages. Wants plain words a
 ## 3. Non-negotiable working rules
 1. Ask before writing code, installing, downloading or changing files on the laptop or Pi; one step at a time.
 2. Big downloads only on home Wi-Fi; stop at once on the iPhone hotspot and say how much data was used.
-3. Say which model and effort fits each step; pause if a stronger one is needed.
+3. SETTINGS GATE: before each step say which model and effort it needs. If the current settings don't match (too weak or stronger than needed), say 'the settings aren't right, this step needs X, please change it' and do NOT start the step until fruk changes it.
 4. Jarvis never flatly says "I can't"; he does the best version possible now.
 5. Test what you can yourself; bring fruk only what needs his/her eyes, ears or judgment.
 6. Offline upgrades first, then downloads one at a time.
 7. For GPU rental, give which GPU, why, signup steps and cost unasked.
-8. When a chat gets long, say to open a new one and what to paste.
+8. When a chat gets long (context past about 60%), save progress and tell fruk to open a new chat, with the exact message to paste.
 9. Jarvis asks before anything that sends, buys or deletes; fruk does logins.
-10. Remind fruk about uncommitted work. On battery keep tests light and stop at 20%.
+10. Remind fruk about uncommitted work. Check the laptop battery often (Get-CimInstance Win32_Battery). At 15% or lower on battery: stop, save, tell fruk to charge it, and wait.
 11. Usage: see memory usage-limit-rule.
 
 ## 4. Tools and setup
@@ -92,3 +92,4 @@ Check `mcp__ccd_session_mgmt__get_usage` (load via ToolSearch) after big steps, 
 
 **Why:** the user's global rule, using the method in ACCOUNT_SWITCH_METHOD.md from their Roblox project.
 **How to apply:** update the files as you go, not only at 90%.
+

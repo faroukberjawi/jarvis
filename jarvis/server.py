@@ -41,6 +41,15 @@ async def lifespan(app):
 app = FastAPI(title="Jarvis", lifespan=lifespan)
 
 
+@app.middleware("http")
+async def no_stale_window_files(request: Request, call_next):
+    """The window must always load the newest web files, never an old saved copy."""
+    response = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 class Attachment(BaseModel):
     name: str
     text: str

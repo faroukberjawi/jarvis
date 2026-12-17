@@ -1,9 +1,9 @@
-# Jarvis
+﻿# Jarvis
 
 ## Your to-dos (only I can do these; Claude reads this first)
 - [ ] Close and reopen Jarvis; check typing speed, voice timing and the still sphere.
-- [ ] Say yes or no to the small fixes (HANDOFF.md section 4).
-- [ ] Keep or delete the test facts "name is fruk" / "studies networking".
+- [x] Small fixes done 2026-12-17.
+- [x] Test facts kept (fruk's decision 2026-12-17).
 - [ ] Pick the next download on home Wi-Fi: uncensored brain (recommended) or mic.
 - [ ] Commit + Push in GitHub Desktop.
 
@@ -11,7 +11,7 @@
 
 ## How we work
 1. Check usage with `mcp__ccd_session_mgmt__get_usage`: after big steps, before costly work, about every 10 tool calls, and after a summary. At 80% tell me the number. At 90% (5-hour or weekly) stop, save all of this, and tell me to switch accounts with the message to paste.
-2. No installs, downloads or code without my OK. All other working rules: HANDOFF.md section 2.
+2. Settings gate: before each step say which model + effort it needs; if mine don't match, tell me to change them and don't proceed until I do. Tell me to open a new chat when this one is long, and to charge the laptop at 15% battery. No installs, downloads or code without my OK. All other working rules: HANDOFF.md section 2.
 
 A personal assistant built by hand, for private use only. Everything runs on my own machines. No paid cloud AI is needed, and none is on by default.
 
@@ -65,3 +65,5 @@ Double-click `run_jarvis.bat`, or open **Jarvis** from the Start menu.
 - Private. Secrets never go into this repo.
 - Nothing gets installed and no code gets written without my OK first.
 - Build on the laptop first, then move the always-on parts to the Pi.
+
+

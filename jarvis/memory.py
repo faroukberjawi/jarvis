@@ -42,7 +42,7 @@ def _same(a: str, b: str) -> bool:
     if _plain(a) == _plain(b):
         return True
     # Two lessons whose first quoted phrase is the same count as one.
-    qa, qb = re.findall(r'"([^"]+)"', a), re.findall(r'"([^"]+)"', b)
+    qa, qb = re.findall(r"""["']([^"']+)["']""", a), re.findall(r"""["']([^"']+)["']""", b)
     return bool(qa and qb and _plain(qa[0]) == _plain(qb[0]))
 
 
