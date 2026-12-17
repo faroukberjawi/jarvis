@@ -2,6 +2,11 @@
 
 Newest entries at the top. One entry per step: what was done, and what comes next.
 
+## 2026-12-17: Account-switch setup (docs only)
+
+- Added the to-do box and "How we work" to README.md, section 0 to HANDOFF.md, and saved the rule to memory. Old chat notes committed and pushed (`06dbaca`). Stopped at 92% of the 5-hour limit.
+- **Next:** fruk answers the README to-dos; commit + push these doc changes.
+
 ## 2026-12-17: Built-in tools (clock, calculator, units, save file) (no downloads)
 
 - New `jarvis/tools.py`: 4 tools the brain can call (Ollama tool calling), each a plain function + a short description for the brain. `run_tool(name, args)` never crashes (problems come back as "Error: ...").

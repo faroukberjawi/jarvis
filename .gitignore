@@ -32,3 +32,6 @@ data/
 # Files Jarvis saves for you (save_file tool)
 outputs/
 backup/
+
+# Chat exports (private)
+HANDOFF_CHATS_*.md

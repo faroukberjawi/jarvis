@@ -1,5 +1,18 @@
 # Jarvis
 
+## Your to-dos (only I can do these; Claude reads this first)
+- [ ] Close and reopen Jarvis; check typing speed, voice timing and the still sphere.
+- [ ] Say yes or no to the small fixes (HANDOFF.md section 4).
+- [ ] Keep or delete the test facts "name is fruk" / "studies networking".
+- [ ] Pick the next download on home Wi-Fi: uncensored brain (recommended) or mic.
+- [ ] Commit + Push in GitHub Desktop.
+
+**NEXT CHAT STARTS WITH (saved 2026-12-17, Claude Code chat; read this FIRST):** done: tools, the bug-fix batch and old chat notes are committed and pushed (`06dbaca`). The account-switch files were added after that and are not committed. Not done: the to-dos above. The Roblox account-switch method is set up (ACCOUNT_SWITCH_METHOD.md, HANDOFF.md, `tools\export_chats.ps1`). Next step: get my answers to the to-dos.
+
+## How we work
+1. Check usage with `mcp__ccd_session_mgmt__get_usage`: after big steps, before costly work, about every 10 tool calls, and after a summary. At 80% tell me the number. At 90% (5-hour or weekly) stop, save all of this, and tell me to switch accounts with the message to paste.
+2. No installs, downloads or code without my OK. All other working rules: HANDOFF.md section 2.
+
 A personal assistant built by hand, for private use only. Everything runs on my own machines. No paid cloud AI is needed, and none is on by default.
 
 ## What Jarvis will do
