@@ -1,5 +1,5 @@
 // The Jarvis sphere: thousands of glowing dots on a ball whose surface waves like liquid.
-// Moods: "idle" (slow, calm), "thinking" and "talking" (the same gentle motion).
+// Moods: "idle" and "thinking" (still), "talking" (moves, only while his voice plays).
 // While Jarvis speaks, his voice loudness (setVoiceLevel) adds wave height on top.
 import * as THREE from "three";
 
@@ -76,7 +76,7 @@ const material = new THREE.ShaderMaterial({
 
     void main() {
       vec3 p = position;
-      float t = uTime * uSpeed;
+      float t = uTime;   // already includes the speed (see frame())
       float n = snoise(p * 1.6 + vec3(0.0, t, t * 0.7)) * 0.7
               + snoise(p * 3.2 - vec3(t * 1.3, 0.0, t)) * 0.3;
       vec3 moved = p * (1.0 + n * uAmp);
@@ -112,9 +112,10 @@ scene.add(dots);
 
 // --- Moods ---
 const MOODS = {
-  idle:     { amp: 0.07, speed: 0.25, spin: 0.05 },
-  thinking: { amp: 0.12, speed: 0.6,  spin: 0.12 },   // same calm motion as talking (fruk: no fast effects)
-  talking:  { amp: 0.12, speed: 0.6,  spin: 0.12 },
+  // fruk: the sphere stays still until Jarvis actually speaks.
+  idle:     { amp: 0.06, speed: 0.0,  spin: 0.0 },
+  thinking: { amp: 0.06, speed: 0.0,  spin: 0.0 },
+  talking:  { amp: 0.09, speed: 0.3,  spin: 0.05 },   // only while his voice plays; loudness adds waves on top
 };
 let mood = MOODS.idle;
 let kick = 0;   // extra wave height from incoming text, fades out quickly
@@ -138,7 +139,8 @@ resize();
 
 // --- Animation loop: ease toward the current mood every frame ---
 const clock = new THREE.Clock();
-let baseAmp = uniforms.uAmp.value;   // wave height from the mood (without the voice)
+let baseAmp = uniforms.uAmp.value;
+let spinClock = 0;   // seconds since start, for the gentle tilt
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.1);
   const ease = 1 - Math.exp(-dt * 3);
@@ -146,9 +148,12 @@ function frame() {
   baseAmp += (mood.amp + kick - baseAmp) * ease;
   uniforms.uAmp.value = baseAmp + voice * 0.16;   // the voice adds on top right away, no lag
   uniforms.uSpeed.value += (mood.speed - uniforms.uSpeed.value) * ease;
-  uniforms.uTime.value += dt;
+  // The wave clock moves at the current speed. (Before, time x speed jumped ahead whenever
+  // the speed changed, which made the sphere race for a moment: that was the "fast" glitch.)
+  uniforms.uTime.value += dt * uniforms.uSpeed.value;
+  if (mood.spin) spinClock += dt;
   dots.rotation.y += dt * mood.spin;
-  dots.rotation.x = Math.sin(uniforms.uTime.value * 0.1) * 0.15;
+  if (mood.spin) dots.rotation.x = Math.sin(spinClock * 0.1) * 0.15;
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }

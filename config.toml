@@ -6,6 +6,8 @@ think = false                           # false = answer right away, no "thinkin
 ollama_url = "http://127.0.0.1:11434"   # where Ollama runs (your laptop)
 keep_last = 20                          # how many past messages to send with each question
 keep_alive = "30m"                      # keep the brain loaded this long after the last message (faster replies)
+context = 4096                          # how much text he holds at once (tokens). 4096 fits fully on the graphics card (fast)
+context_big = 8192                      # used only when a big file is attached (slower: part runs on the CPU)
 
 [voice]
 enabled = true                              # false = Jarvis stays silent (text only)

@@ -5,6 +5,7 @@ Only reachable from this laptop (127.0.0.1).
 import asyncio
 import json
 import os
+import re
 import threading
 from contextlib import asynccontextmanager
 from urllib.parse import unquote
@@ -15,8 +16,8 @@ from fastapi.responses import Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import brain, chats, memory, voice
-from .brain import stream_reply
+from . import brain, chats, language, memory, persona, voice
+from .brain import USED_NOTE, stream_reply
 from .config import SERVER, VOICE, WEB_DIR
 from .files import MAX_CHARS, read_file
 from .tools import OUTPUTS_DIR
@@ -25,6 +26,7 @@ from .voice import speak_wav
 # Tool use travels inside the reply stream between these two invisible characters;
 # chat.js takes it out and shows a chip. Never spoken, never saved as reply text.
 TOOL_START, TOOL_END = "\x1e", "\x1f"
+ARABIC_LETTERS = voice.ARABIC
 LOCAL_ORIGINS = {f"http://{h}:{SERVER['port']}" for h in ("127.0.0.1", "localhost")}
 
 
@@ -124,6 +126,44 @@ async def send_message(chat_id: str, msg: UserMessage):
                 chats.add_message(chat_id, "assistant", note + "".join(pieces).strip())
 
     return StreamingResponse(answer(), media_type="text/plain; charset=utf-8")
+
+
+@app.post("/api/chats/{chat_id}/spoken")
+async def spoken(chat_id: str):
+    """What Jarvis says out loud about his last answer (streamed text; the window turns it into sound).
+
+    Short plain answers are said as they are. Math, lists, code and long answers get a short
+    spoken explanation from the brain instead of being read word for word.
+    """
+    chat = chats.get_chat(chat_id)
+    if chat is None:
+        raise HTTPException(404, "Chat not found")
+    msgs = chat["messages"]
+    if not msgs or msgs[-1]["role"] != "assistant":
+        return Response(status_code=204)
+    used = (USED_NOTE.match(msgs[-1]["content"]) or [""])[0]   # "[used: calculator]"
+    answer = USED_NOTE.sub("", msgs[-1]["content"]).strip()
+    question = next((m["content"] for m in reversed(msgs) if m["role"] == "user"), "")
+    lang = persona.reply_language(msgs[:-1])
+    if lang == language.ARABIC or not answer or ARABIC_LETTERS.search(answer):
+        return Response(status_code=204)   # George only speaks English and Arabizi for now
+    if answer.startswith("[Jarvis problem"):
+        return StreamingResponse(iter(["Something went wrong there. The details are on screen."]),
+                                 media_type="text/plain; charset=utf-8")
+    if not brain.needs_spoken_version(answer, question, used):
+        return StreamingResponse(iter([answer]), media_type="text/plain; charset=utf-8")
+
+    async def talk():
+        said = False
+        try:
+            async for piece in brain.stream_spoken(question, answer, lang):
+                said = True
+                yield piece
+        except Exception:   # brain busy or down: say the first sentence instead
+            if not said:
+                yield re.split(r"(?<=[.!?])\s", answer, maxsplit=1)[0][:200]
+
+    return StreamingResponse(talk(), media_type="text/plain; charset=utf-8")
 
 
 @app.get("/api/voice")

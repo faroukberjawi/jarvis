@@ -1,4 +1,5 @@
-// Jarvis's voice in the window: he speaks while he writes, sentence by sentence.
+// Jarvis's voice in the window: once his answer is written, he talks you through it, sentence by sentence.
+// (chat.js gets the spoken version from the server and feeds it in here.)
 // The server turns each piece of text into sound (/api/speak); here we play the sounds in order,
 // add a small "AI" echo, and tell the sphere how loud he is so it moves with his voice.
 // The speaker button (top right of the sphere) turns the voice on or off.
@@ -108,7 +109,7 @@ export function feed(piece) {
     const end = m.index + m[0].length;
     const text = buffer.slice(0, end).trim();
     const isClause = /[,;:]/.test(m[0]);
-    if (text.length >= (isClause ? 40 : 12)) {
+    if (text.length >= (isClause ? 25 : 8)) {   // start with a short first piece, so he starts talking sooner
       say(text);
       buffer = buffer.slice(end);
       ends.lastIndex = 0;
@@ -122,6 +123,10 @@ export function finish() {
   if (buffer.trim()) say(buffer.trim());   // whatever is left at the end
   buffer = "";
   if (!playing && !queue.length) setMood("idle");
+}
+
+export function isOn() {
+  return speaking();
 }
 
 export function isSpeaking() {

@@ -138,6 +138,49 @@ async function openChat(id) {
   input.focus();
 }
 
+// His voice doesn't read the reply back: the server makes a short spoken version
+// (an explanation for math, a summary for long answers, short replies as they are).
+async function speakAbout(chatId) {
+  try {
+    const r = await api(`/api/chats/${chatId}/spoken`, { method: "POST" });
+    const reader = r.body.getReader();
+    const decoder = new TextDecoder();
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      voice.feed(decoder.decode(value, { stream: true }));
+    }
+  } catch { /* no voice this time; the text is still on screen */ }
+}
+
+// Types the reply out at reading speed instead of dropping it all in at once.
+// If a long reply is far ahead, it types faster so it never lags more than a few seconds.
+const TYPE_SPEED = 30;   // letters per second
+function makeTyper(bubble) {
+  let target = "", shown = 0, done = false, last = performance.now(), finish;
+  const finished = new Promise((r) => (finish = r));
+  function tick(now) {
+    const behind = target.length - shown;
+    const rate = Math.max(TYPE_SPEED, behind / 4);
+    const n = Math.floor(((now - last) / 1000) * rate);
+    if (n > 0) {
+      shown = Math.min(target.length, shown + n);
+      bubble.textContent = target.slice(0, shown);
+      messages.scrollTop = messages.scrollHeight;
+      last = now;
+    } else if (behind === 0) {
+      last = now;
+    }
+    if (done && shown >= target.length) return finish();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  return {
+    add(piece) { target += piece; },
+    end() { done = true; return finished; },
+  };
+}
+
 async function sendMessage(text) {
   busy = true;
   send.disabled = true;
@@ -157,21 +200,21 @@ async function sendMessage(text) {
     });
     const reader = r.body.getReader();
     const decoder = new TextDecoder();
-    let first = true;
+    const typer = makeTyper(bubble);
     const split = makeSplitter((ev) => addChip(bubble, ev));   // tool chips never reach the voice
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
       const piece = split(decoder.decode(value, { stream: true }));
-      if (!piece) continue;
-      if (first) { setMood("talking"); first = false; }
-      bubble.textContent += piece;
-      voice.feed(piece);   // (no pulse() here anymore: the sphere stays calm while he writes)
-      messages.scrollTop = messages.scrollHeight;
+      if (piece) typer.add(piece);   // (the sphere stays still while he writes)
     }
+    // The whole reply has arrived: he starts talking while the text is still typing out.
+    const talking = voice.isOn() ? speakAbout(currentId) : null;
+    await typer.end();
     bubble.classList.remove("pending");
     memory.addTeachButton(bubble, text);   // "Teach" under the reply
     memory.afterReply(text, before);       // learns in the background if you corrected him
+    await talking;
   } catch (e) {
     addBubble("assistant", `[Jarvis problem: ${e.message}]`);
   } finally {

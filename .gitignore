@@ -31,3 +31,4 @@ data/
 
 # Files Jarvis saves for you (save_file tool)
 outputs/
+backup/

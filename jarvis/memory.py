@@ -79,33 +79,34 @@ def _words(text: str) -> set:
     return {w for w in re.findall(r"[a-z0-9]{3,}", text.lower()) if w not in STOP}
 
 
-def _fits(lesson: str, recent: str) -> bool:
+def _fits(lesson: str, recent: str, arabizi: bool | None = None) -> bool:
     """Does this lesson matter for the current chat?
 
     A small brain copies every phrase it sees, so a lesson is only shown when it fits:
     an Arabizi lesson only in Arabizi chats, other lessons when the chat shares a word with them.
     """
     if "arabizi" in lesson.lower():
-        return bool(ARABIZI.search(recent))
+        return arabizi if arabizi is not None else bool(ARABIZI.search(recent))
     return bool(_words(lesson) & _words(recent))
 
 
-def prompt_block(recent: str | None = None) -> str:
+def prompt_block(recent: str | None = None, arabizi: bool | None = None) -> str:
     """The part added to Jarvis's instructions (empty if he learned nothing yet).
 
     recent = the owner's last few messages; lessons that don't fit them are left out.
+    arabizi = True/False if this reply is (not) in Arabizi: Arabizi lessons only show when it is.
     """
     data = load()
     items = [("lessons", i) for i in data["lessons"]] + [("about_me", i) for i in data["about_me"]]
     items = sorted(items, key=lambda x: x[1]["created"])[-MAX_ITEMS:]   # newest last
-    lessons = [i["text"] for k, i in items if k == "lessons" and (recent is None or _fits(i["text"], recent))]
+    lessons = [i["text"] for k, i in items if k == "lessons" and (recent is None or _fits(i["text"], recent, arabizi))]
     facts = [i["text"] for k, i in items if k == "about_me"]
     out = ""
     if facts:
         out += "\n\nWhat you know about your owner:\n" + "\n".join(f"- {f}" for f in facts)
     if lessons:
-        out += ("\n\nLessons your owner taught you. Follow each one whenever it fits the situation"
-                " (do not start every reply with them):\n") + "\n".join(f"- {l}" for l in lessons)
+        out += ("\n\nLessons your owner taught you. Use one only when the situation matches it exactly"
+                " (never start or end replies with these phrases just because they are here):\n") + "\n".join(f"- {l}" for l in lessons)
     return out
 
 
