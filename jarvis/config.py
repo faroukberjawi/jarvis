@@ -9,5 +9,6 @@ with open(ROOT / "config.toml", "rb") as f:
 
 BRAIN = _cfg["brain"]
 SERVER = _cfg["server"]
+VOICE = _cfg.get("voice", {"enabled": False})
 DATA_DIR = ROOT / "data"
 WEB_DIR = ROOT / "web"

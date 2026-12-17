@@ -28,3 +28,6 @@ desktop.ini
 
 # Saved chats (private)
 data/
+
+# Files Jarvis saves for you (save_file tool)
+outputs/

@@ -14,20 +14,67 @@
     <button id="new-chat">+ New chat</button>
     <div class="side-label">Past chats</div>
     <ul id="chat-list"></ul>
+    <button id="memory-btn" type="button" title="What Jarvis has learned">Memory</button>
   </aside>
+
+  <!-- Memory panel: lessons (corrections) and facts about you. Saved in data/memory.json -->
+  <div id="memory-panel" hidden>
+    <div class="mem-box">
+      <div class="mem-head"><b>Jarvis's memory</b><button id="mem-close" type="button" title="Close">✕</button></div>
+      <div class="side-label">Lessons (how he should answer)</div>
+      <ul id="mem-lessons"></ul>
+      <div class="side-label">About you</div>
+      <ul id="mem-facts"></ul>
+      <form id="mem-add">
+        <select id="mem-kind"><option value="lessons">Lesson</option><option value="about_me">About me</option></select>
+        <input id="mem-text" placeholder="Add something for him to remember…" dir="auto">
+        <button type="submit">Add</button>
+      </form>
+    </div>
+  </div>
 
   <main>
     <section id="sphere-wrap">
       <canvas id="sphere"></canvas>
       <div id="status">offline · private</div>
+      <!-- Voice on/off: Jarvis speaks his replies out loud while he writes them -->
+      <button id="speaker" type="button" hidden>
+        <svg class="on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none"/></svg>
+        <svg class="off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6" fill="none"/></svg>
+      </button>
     </section>
 
     <section id="messages" aria-live="polite"></section>
 
     <form id="composer">
+      <div id="chips"></div>   <!-- attached files show up here -->
       <textarea id="input" rows="1" placeholder="Talk to Jarvis…" dir="auto" autofocus></textarea>
-      <button id="send" type="submit" title="Send (Enter)">➤</button>
+      <div class="bar">
+        <div class="plus-wrap">
+          <button id="plus" class="icon" type="button" title="Add files (Ctrl+U)">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none"/></svg>
+          </button>
+          <div id="plus-menu" hidden>
+            <button id="add-files" type="button">
+              <svg viewBox="0 0 24 24"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17a1.7 1.7 0 0 1-2.4-2.4L15 7" fill="none"/></svg>
+              <span>Add files or photos</span><kbd>Ctrl+U</kbd>
+            </button>
+          </div>
+          <input id="file-picker" type="file" multiple hidden>
+        </div>
+        <div class="spacer"></div>
+        <button id="voice-mode" class="icon" type="button" title="Voice conversation (coming next: needs the Whisper download)">
+          <svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" fill="none"/></svg>
+        </button>
+        <button id="mic" class="icon" type="button" title="Dictation (coming next: needs the Whisper download)">
+          <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none"/></svg>
+        </button>
+        <button id="send" type="submit" title="Send (Enter)">
+          <svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" fill="none"/></svg>
+        </button>
+      </div>
     </form>
+    <div id="toast" hidden></div>
   </main>
 
   <script type="module" src="sphere.js"></script>

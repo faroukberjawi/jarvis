@@ -5,6 +5,16 @@ model = "qwen3:4b-instruct"             # the Ollama model Jarvis uses
 think = false                           # false = answer right away, no "thinking out loud"
 ollama_url = "http://127.0.0.1:11434"   # where Ollama runs (your laptop)
 keep_last = 20                          # how many past messages to send with each question
+keep_alive = "30m"                      # keep the brain loaded this long after the last message (faster replies)
+
+[voice]
+enabled = true                              # false = Jarvis stays silent (text only)
+model = "models/kokoro-v1.0.int8.onnx"      # the Kokoro voice model (runs on the CPU)
+voices = "models/voices-v1.0.bin"           # all Kokoro voices in one file
+voice = "bm_george"                         # George: British man
+lang = "en-gb"                              # British pronunciation
+speed = 0.92                                # 1.0 = normal, lower = calmer
+echo = 0.15                                 # the "AI" echo effect: 0 = none, 0.3 = strong
 
 [server]
 host = "127.0.0.1"   # only this laptop can reach Jarvis

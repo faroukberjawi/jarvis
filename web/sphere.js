@@ -1,5 +1,6 @@
 // The Jarvis sphere: thousands of glowing dots on a ball whose surface waves like liquid.
-// Moods: "idle" (slow, calm), "thinking" (faster pulse), "talking" (each new piece of text kicks the waves).
+// Moods: "idle" (slow, calm), "thinking" and "talking" (the same gentle motion).
+// While Jarvis speaks, his voice loudness (setVoiceLevel) adds wave height on top.
 import * as THREE from "three";
 
 const canvas = document.getElementById("sphere");
@@ -112,14 +113,17 @@ scene.add(dots);
 // --- Moods ---
 const MOODS = {
   idle:     { amp: 0.07, speed: 0.25, spin: 0.05 },
-  thinking: { amp: 0.10, speed: 0.9,  spin: 0.25 },
+  thinking: { amp: 0.12, speed: 0.6,  spin: 0.12 },   // same calm motion as talking (fruk: no fast effects)
   talking:  { amp: 0.12, speed: 0.6,  spin: 0.12 },
 };
 let mood = MOODS.idle;
 let kick = 0;   // extra wave height from incoming text, fades out quickly
+let voice = 0;  // how loud Jarvis is speaking right now (0..1), smoothed
 
 export function setMood(name) { mood = MOODS[name] ?? MOODS.idle; }
 export function pulse(strength = 1) { kick = Math.min(kick + 0.02 + strength * 0.003, 0.12); }
+// Called by voice.js every frame: louder voice = taller waves, so the sphere moves as he talks.
+export function setVoiceLevel(level) { voice += (level - voice) * 0.35; }
 
 // --- Resize with the window ---
 function resize() {
@@ -134,11 +138,13 @@ resize();
 
 // --- Animation loop: ease toward the current mood every frame ---
 const clock = new THREE.Clock();
+let baseAmp = uniforms.uAmp.value;   // wave height from the mood (without the voice)
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.1);
   const ease = 1 - Math.exp(-dt * 3);
   kick *= Math.exp(-dt * 4);
-  uniforms.uAmp.value += (mood.amp + kick - uniforms.uAmp.value) * ease;
+  baseAmp += (mood.amp + kick - baseAmp) * ease;
+  uniforms.uAmp.value = baseAmp + voice * 0.16;   // the voice adds on top right away, no lag
   uniforms.uSpeed.value += (mood.speed - uniforms.uSpeed.value) * ease;
   uniforms.uTime.value += dt;
   dots.rotation.y += dt * mood.spin;

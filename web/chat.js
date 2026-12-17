@@ -1,5 +1,9 @@
 // The chat: sending messages, showing answers as they stream in, and the past-chats list.
-import { setMood, pulse } from "./sphere.js";
+import { setMood } from "./sphere.js";
+import * as voice from "./voice.js";
+import { hasFiles, takeFiles } from "./files.js";
+import "./mic.js";   // the microphone buttons (they say "coming next" for now)
+import * as memory from "./memory.js";   // learning: "Learned" toasts, Teach button, Memory panel
 
 const $ = (id) => document.getElementById(id);
 const list = $("chat-list"), messages = $("messages"), input = $("input"), send = $("send");
@@ -22,6 +26,64 @@ function addBubble(role, text) {
   messages.appendChild(div);
   messages.scrollTop = messages.scrollHeight;
   return div;
+}
+
+// --- Tool use: the server sends "\x1e{json}\x1f" inside the reply; we show a chip instead ---
+const TOOL_START = "\x1e", TOOL_END = "\x1f";
+const ICONS = { calculator: "🛠", clock: "🕒", units: "📏", "saved file": "💾" };
+
+function chipRow(bubble) {   // the row of chips just above a reply
+  let row = bubble.previousElementSibling;
+  if (!row?.classList.contains("tool-chips")) {
+    row = document.createElement("div");
+    row.className = "tool-chips";
+    bubble.before(row);
+  }
+  return row;
+}
+
+function addChip(bubble, ev) {
+  const chip = document.createElement("span");
+  chip.className = "tool-chip" + (ev.ok === false ? " failed" : "");
+  const icon = ev.path || ev.tool === "save_file" ? "💾" : ICONS[ev.label] || "🛠";
+  chip.textContent = ev.path ? `${icon} saved ${ev.path}` : `${icon} ${ev.label}${ev.ok === false ? " (failed)" : ""}`;
+  if (ev.path) {
+    const open = document.createElement("button");
+    open.textContent = "Open folder";
+    open.onclick = () => api("/api/open-outputs", { method: "POST" }).catch((e) => alert(e.message));
+    chip.append(" ", open);
+  }
+  chipRow(bubble).appendChild(chip);
+}
+
+// Splits streamed text into normal words and tool markers (a marker may arrive in two pieces).
+function makeSplitter(onTool) {
+  let held = "";
+  return (piece) => {
+    let text = "", s = held + piece;
+    held = "";
+    while (s) {
+      const a = s.indexOf(TOOL_START);
+      if (a < 0) { text += s; break; }
+      text += s.slice(0, a);
+      const b = s.indexOf(TOOL_END, a);
+      if (b < 0) { held = s.slice(a); break; }   // wait for the rest of the marker
+      try { onTool(JSON.parse(s.slice(a + 1, b))); } catch { /* broken marker: skip it */ }
+      s = s.slice(b + 1);
+    }
+    return text;
+  };
+}
+
+// A saved reply may start with "[used: calculator, outputs\x.txt]": show it as chips again.
+function addSavedReply(content) {
+  const m = content.match(/^\[used: ([^\]\n]*)\]\n?/);
+  const bubble = addBubble("assistant", m ? content.slice(m[0].length) : content);
+  for (const item of m ? m[1].split(", ") : []) {
+    const isPath = /[\\/]/.test(item);
+    addChip(bubble, isPath ? { tool: "save_file", path: item } : { label: item });
+  }
+  return bubble;
 }
 
 function showEmpty() {
@@ -56,6 +118,7 @@ async function refreshList() {
 
 function newChat() {
   if (busy) return;
+  voice.stop();
   currentId = null;
   showEmpty();
   refreshList();
@@ -67,7 +130,9 @@ async function openChat(id) {
   const chat = await (await api(`/api/chats/${id}`)).json();
   currentId = id;
   messages.innerHTML = "";
-  for (const m of chat.messages) addBubble(m.role, m.content);
+  for (const m of chat.messages) {
+    if (m.role === "assistant") addSavedReply(m.content); else addBubble(m.role, m.content);
+  }
   if (!chat.messages.length) showEmpty();
   refreshList();
   input.focus();
@@ -76,33 +141,42 @@ async function openChat(id) {
 async function sendMessage(text) {
   busy = true;
   send.disabled = true;
+  voice.begin();   // stops any speech still playing; gets ready to speak the new reply
+  const attachments = takeFiles();   // files added with "+", sent along with this message
+  const before = [...messages.querySelectorAll(".msg.assistant")].pop()?.firstChild?.textContent || "";
   try {
     if (!currentId) currentId = (await (await api("/api/chats", { method: "POST" })).json()).id;
-    addBubble("user", text);
+    const names = attachments.map((a) => a.name).join(", ");
+    addBubble("user", text + (names ? `${text ? "\n" : ""}[attached: ${names}]` : ""));
     const bubble = addBubble("assistant", "");
     bubble.classList.add("pending");
     setMood("thinking");
 
     const r = await api(`/api/chats/${currentId}/message`, {
-      method: "POST", body: JSON.stringify({ text }),
+      method: "POST", body: JSON.stringify({ text, attachments }),
     });
     const reader = r.body.getReader();
     const decoder = new TextDecoder();
     let first = true;
+    const split = makeSplitter((ev) => addChip(bubble, ev));   // tool chips never reach the voice
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
-      const piece = decoder.decode(value, { stream: true });
+      const piece = split(decoder.decode(value, { stream: true }));
+      if (!piece) continue;
       if (first) { setMood("talking"); first = false; }
       bubble.textContent += piece;
-      pulse(piece.length);
+      voice.feed(piece);   // (no pulse() here anymore: the sphere stays calm while he writes)
       messages.scrollTop = messages.scrollHeight;
     }
     bubble.classList.remove("pending");
+    memory.addTeachButton(bubble, text);   // "Teach" under the reply
+    memory.afterReply(text, before);       // learns in the background if you corrected him
   } catch (e) {
     addBubble("assistant", `[Jarvis problem: ${e.message}]`);
   } finally {
-    setMood("idle");
+    voice.finish();                          // speak whatever is left of the reply
+    if (!voice.isSpeaking()) setMood("idle"); // if he is still talking, voice.js sets idle later
     busy = false;
     send.disabled = false;
     refreshList();
@@ -113,7 +187,7 @@ async function sendMessage(text) {
 $("composer").onsubmit = (e) => {
   e.preventDefault();
   const text = input.value.trim();
-  if (!text || busy) return;
+  if ((!text && !hasFiles()) || busy) return;   // a message can be just a file
   input.value = "";
   input.style.height = "auto";
   sendMessage(text);
